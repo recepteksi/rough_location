@@ -22,7 +22,7 @@ import java.util.concurrent.TimeUnit
 
 /** Android 7 (oldest supported), 9, 11 and 14, on the computer. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [24, 28, 30, 34], application = Application::class)
+@Config(sdk = [24, 28, 30, 34, 35], application = Application::class)
 class LocatorTest {
     private val app: Application get() = RuntimeEnvironment.getApplication()
     private val manager get() = app.getSystemService(LocationManager::class.java)
