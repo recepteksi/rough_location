@@ -3,10 +3,8 @@
 "Use my location" for apps that need the town, not the street: one question, one answer.
 
 ## Install
-```yaml
-dependencies:
-  rough_location:
-    git: https://github.com/recepteksi/rough_location.git
+```sh
+flutter pub add rough_location
 ```
 ```dart
 import 'package:rough_location/rough_location.dart';
