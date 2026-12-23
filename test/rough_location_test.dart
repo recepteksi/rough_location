@@ -51,4 +51,11 @@ void main() {
     expect((await RoughLocation.find()).result, LocationResult.unavailable);
     expect(calls, 0);
   });
+
+  test('a system that does not answer has no location', () async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+            const MethodChannel('rough_location'), (_) async => null);
+    expect(await RoughLocation.available(), isFalse);
+  });
 }
