@@ -2,7 +2,7 @@ name: rough_location
 description: Where is this device, roughly? One question, one answer, approximate only, on every platform and without Google Play services.
 version: 0.1.0
 repository: https://github.com/recepteksi/rough_location
-publish_to: none # not on pub.dev yet
+issue_tracker: https://github.com/recepteksi/rough_location/issues
 topics:
   - location
   - geolocation

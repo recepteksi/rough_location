@@ -3,10 +3,8 @@
 "Use my location" for apps that need the town, not the street: one question, one answer.
 
 ## Install
-```yaml
-dependencies:
-  rough_location:
-    git: https://github.com/recepteksi/rough_location.git
+```sh
+flutter pub add rough_location
 ```
 ```dart
 import 'package:rough_location/rough_location.dart';
@@ -45,6 +43,10 @@ if (await RoughLocation.available()) {
 `available()` is false when the declaration is missing, so nobody is asked in vain.
 
 For exact positions, tracking or distances use [`geolocator`](https://pub.dev/packages/geolocator).
+
+## Tested
+Android 14 on a TV emulator with a set position; unit tests on Android 7, 9, 11, 14 and 15. iOS builds.
+Windows and Linux only with stand-ins for the system, not yet on real machines.
 
 ## Example
 [`example/`](example) is a small app to run and copy from.
