@@ -28,7 +28,7 @@ import org.robolectric.shadows.ShadowLooper
 
 /** The answers Dart gets, and the permission question. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [24, 28, 30, 34, 35, 36], application = Application::class)
+@Config(sdk = [24, 26, 27, 28, 29, 30, 31, 33, 34, 35, 36], application = Application::class)
 class RoughLocationPluginTest {
     private val app: Application get() = RuntimeEnvironment.getApplication()
     private val manager get() = app.getSystemService(LocationManager::class.java)
