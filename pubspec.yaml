@@ -1,0 +1,47 @@
+name: rough_location
+description: Where is this device, roughly? One question, one answer, approximate only, on every platform and without Google Play services.
+version: 0.1.0
+repository: https://github.com/recepteksi/rough_location
+publish_to: none # not on pub.dev yet
+topics:
+  - location
+  - geolocation
+  - android
+  - privacy
+
+environment:
+  sdk: ^3.6.0
+  flutter: '>=3.27.0'
+
+dependencies:
+  dbus: ^0.7.11
+  flutter:
+    sdk: flutter
+  flutter_web_plugins:
+    sdk: flutter
+  web: ^1.1.0
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: dev.recepteksi.rough_location
+        pluginClass: RoughLocationPlugin
+      ios:
+        pluginClass: RoughLocationPlugin
+      linux:
+        dartPluginClass: LinuxRoughLocation
+        dartFileName: src/linux_rough_location.dart
+      macos:
+        pluginClass: RoughLocationPlugin
+      web:
+        pluginClass: WebRoughLocation
+        fileName: src/web_rough_location.dart
+      windows:
+        dartPluginClass: WindowsRoughLocation
+        dartFileName: src/windows_rough_location.dart
