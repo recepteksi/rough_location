@@ -73,8 +73,10 @@ DBusClient _connect(DBusAddress a) =>
     DBusClient(a, authClient: DBusAuthClient(uid: '0'));
 
 void main() {
+  // The Linux ones start a D-Bus server, which Windows cannot.
   for (final bool deny in <bool>[false, true]) {
-    test('Linux: GeoClue ${deny ? 'refuses' : 'answers'}', () async {
+    test('Linux: GeoClue ${deny ? 'refuses' : 'answers'}', testOn: '!windows',
+        () async {
       final DBusServer server = DBusServer();
       addTearDown(server.close);
       final DBusAddress address = await server.listenAddress(
@@ -130,7 +132,8 @@ void main() {
     );
   });
 
-  test('Linux: a position that never comes ends the wait', () async {
+  test('Linux: a position that never comes ends the wait', testOn: '!windows',
+      () async {
     final DBusServer server = DBusServer();
     addTearDown(server.close);
     final DBusAddress address = await server.listenAddress(
@@ -147,7 +150,8 @@ void main() {
     expect(a.result, LocationResult.unavailable);
   });
 
-  test('Linux: no GeoClue, or no bus at all, is no position', () async {
+  test('Linux: no GeoClue, or no bus at all, is no position',
+      testOn: '!windows', () async {
     final DBusServer server = DBusServer();
     addTearDown(server.close);
     final DBusAddress address = await server.listenAddress(
