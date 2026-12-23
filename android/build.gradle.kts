@@ -1,3 +1,5 @@
+import org.gradle.testing.jacoco.plugins.JacocoTaskExtension
+
 group = "dev.recepteksi.rough_location"
 version = "0.1.0"
 
@@ -48,11 +50,20 @@ android {
         minSdk = 24
     }
 
+    // ./gradlew :rough_location:createDebugUnitTestCoverageReport -Pcoverage
+    if (project.hasProperty("coverage")) {
+        buildTypes { getByName("debug") { enableUnitTestCoverage = true } }
+    }
+
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
             all {
                 it.outputs.upToDateWhen { false }
+                it.extensions.findByType(JacocoTaskExtension::class.java)?.run {
+                    isIncludeNoLocationClasses = true // Robolectric loads the classes itself.
+                    excludes = listOf("jdk.internal.*")
+                }
 
                 it.testLogging {
                     events("failed")
@@ -70,5 +81,6 @@ kotlin {
 
 dependencies {
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.mockito:mockito-core:5.20.0")
     testImplementation("org.robolectric:robolectric:4.18.1")
 }

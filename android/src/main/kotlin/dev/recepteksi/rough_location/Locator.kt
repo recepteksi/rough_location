@@ -38,7 +38,7 @@ internal object Locator {
         val providers = lm.getProviders(true).filter { it != LocationManager.PASSIVE_PROVIDER }
         val now = System.currentTimeMillis()
         val recent = lm.getProviders(true)
-            .mapNotNull { p -> try { lm.getLastKnownLocation(p) } catch (_: Exception) { null } }
+            .mapNotNull { p -> attempt("the last position of $p", null) { lm.getLastKnownLocation(p) } }
             .filter { now - it.time < FRESH_MS }
             .maxByOrNull { it.time }
         if (recent != null) return answer(found(recent))
@@ -61,7 +61,7 @@ internal object Locator {
             if (++empty == asked.size) once(mapOf("result" to "unavailable"))
         }
         for (provider in asked) {
-            try {
+            val refused = attempt("asking $provider", true) {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                     val cancel = CancellationSignal()
                     stops += { cancel.cancel() }
@@ -80,9 +80,9 @@ internal object Locator {
                     @Suppress("DEPRECATION")
                     lm.requestSingleUpdate(provider, listener, Looper.getMainLooper())
                 }
-            } catch (_: Exception) {
-                nothing()
+                false
             }
+            if (refused) nothing()
         }
         main.postDelayed({ once(mapOf("result" to "unavailable")) }, TIMEOUT_MS)
     }

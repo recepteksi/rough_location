@@ -5,10 +5,15 @@ import FlutterMacOS
 /// system would refuse without asking, so `available` is false.
 public class RoughLocationPlugin: NSObject, FlutterPlugin, CLLocationManagerDelegate {
   private static let fresh: TimeInterval = 30 * 60
-  private static let patience: TimeInterval = 20
   private var manager: CLLocationManager?
   private var waiting: [FlutterResult] = []
   private var timeout: Timer?
+
+  // The system's own; replaced in tests.
+  var infoPlist: (String) -> Any? = Bundle.main.object(forInfoDictionaryKey:)
+  var servicesOn: () -> Bool = CLLocationManager.locationServicesEnabled
+  var newManager: () -> CLLocationManager = CLLocationManager.init
+  var patience: TimeInterval = 20
 
   public static func register(with registrar: FlutterPluginRegistrar) {
     let channel = FlutterMethodChannel(
@@ -18,7 +23,7 @@ public class RoughLocationPlugin: NSObject, FlutterPlugin, CLLocationManagerDele
 
   private var explained: Bool {
     ["NSLocationWhenInUseUsageDescription", "NSLocationUsageDescription"].contains {
-      Bundle.main.object(forInfoDictionaryKey: $0) != nil
+      infoPlist($0) != nil
     }
   }
 
@@ -41,14 +46,14 @@ public class RoughLocationPlugin: NSObject, FlutterPlugin, CLLocationManagerDele
     waiting.append(result)
     guard waiting.count == 1 else { return }
     // Asked off the main thread, as Apple wants: it can take a while.
-    DispatchQueue.global().async {
-      let on = CLLocationManager.locationServicesEnabled()
+    DispatchQueue.global().async { [servicesOn] in
+      let on = servicesOn()
       DispatchQueue.main.async {
         guard on else {
           self.answer(["result": "off"])
           return
         }
-        let m = CLLocationManager()
+        let m = self.newManager()
         m.desiredAccuracy = kCLLocationAccuracyReduced
         self.manager = m
         m.delegate = self  // Calls locationManagerDidChangeAuthorization at once.
@@ -69,7 +74,7 @@ public class RoughLocationPlugin: NSObject, FlutterPlugin, CLLocationManagerDele
         return
       }
       timeout?.invalidate()
-      timeout = Timer.scheduledTimer(withTimeInterval: Self.patience, repeats: false) {
+      timeout = Timer.scheduledTimer(withTimeInterval: patience, repeats: false) {
         [weak self] _ in self?.answer(["result": "unavailable"])
       }
       m.requestLocation()
@@ -81,6 +86,7 @@ public class RoughLocationPlugin: NSObject, FlutterPlugin, CLLocationManagerDele
   }
 
   public func locationManager(_ m: CLLocationManager, didFailWithError error: Error) {
+    NSLog("rough_location: \(error)")
     let denied = (error as? CLError)?.code == .denied
     answer(["result": denied ? "denied" : "unavailable"])
   }

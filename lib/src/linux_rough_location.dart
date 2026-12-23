@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:dbus/dbus.dart';
+import 'package:flutter/foundation.dart';
 
 import 'answer.dart';
 import 'backend.dart';
@@ -10,8 +11,11 @@ import 'backend.dart';
 /// desktop asks the user, or has a switch in its privacy settings.
 final class LinuxRoughLocation extends RoughLocationBackend {
   /// The arguments are for tests.
-  LinuxRoughLocation({DBusClient Function()? bus, String? app})
-      : _bus = bus ?? DBusClient.system,
+  LinuxRoughLocation({
+    DBusClient Function()? bus,
+    String? app,
+    this.patience = const Duration(seconds: 20),
+  })  : _bus = bus ?? DBusClient.system,
         _app = app ?? Platform.resolvedExecutable.split('/').last;
 
   /// Called by Flutter.
@@ -22,10 +26,12 @@ final class LinuxRoughLocation extends RoughLocationBackend {
   static const String _client = '$_name.Client';
   static const String _location = '$_name.Location';
   static const int _city = 4; // GCLUE_ACCURACY_LEVEL_CITY
-  static const Duration _patience = Duration(seconds: 20);
 
   final DBusClient Function() _bus;
   final String _app;
+
+  /// How long a position may take.
+  final Duration patience;
 
   @override
   Future<bool> available() async {
@@ -33,8 +39,9 @@ final class LinuxRoughLocation extends RoughLocationBackend {
     try {
       return await bus.nameHasOwner(_name) ||
           (await bus.listActivatableNames()).contains(_name);
-    } on Exception {
-      return false; // No system bus.
+    } on Exception catch (e) {
+      debugPrint('rough_location: no system bus: $e');
+      return false;
     } finally {
       await bus.close();
     }
@@ -45,16 +52,18 @@ final class LinuxRoughLocation extends RoughLocationBackend {
     final DBusClient bus = _bus();
     try {
       return await _ask(bus).timeout(
-        _patience,
+        patience,
         onTimeout: () => noPosition(LocationResult.unavailable),
       );
     } on DBusMethodResponseException catch (e) {
+      debugPrint('rough_location: $e');
       return noPosition(
         e.errorName.endsWith('AccessDenied')
             ? LocationResult.denied
             : LocationResult.unavailable,
       );
-    } on Exception {
+    } on Exception catch (e) {
+      debugPrint('rough_location: $e');
       return noPosition(LocationResult.unavailable);
     } finally {
       await bus.close(); // GeoClue forgets the client with the connection.

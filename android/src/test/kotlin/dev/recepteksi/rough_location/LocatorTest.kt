@@ -22,7 +22,7 @@ import java.util.concurrent.TimeUnit
 
 /** Android 7 (oldest supported), 9, 11 and 14, on the computer. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [24, 28, 30, 34, 35], application = Application::class)
+@Config(sdk = [24, 28, 30, 34, 35, 36], application = Application::class)
 class LocatorTest {
     private val app: Application get() = RuntimeEnvironment.getApplication()
     private val manager get() = app.getSystemService(LocationManager::class.java)
@@ -91,5 +91,20 @@ class LocatorTest {
         assertTrue(Locator.available(app))
         shadowOf(app.packageManager).setSystemFeature(PackageManager.FEATURE_LOCATION, false)
         assertFalse(Locator.available(app))
+    }
+
+    @Test
+    fun `a provider switched off and on while waiting still answers, once`() {
+        find()
+        pass(100)
+        shadow.setProviderEnabled(net, false)
+        shadow.setProviderEnabled(net, true)
+        // Before Android 10 the system tells this too, and an app without the method crashed.
+        @Suppress("DEPRECATION")
+        shadow.locationUpdateListeners.forEach { it.onStatusChanged(net, 2, null) }
+        pass(100)
+        shadow.simulateLocation(at(41.0))
+        pass(30_000)
+        assertEquals(1, answers.size)
     }
 }

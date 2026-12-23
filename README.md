@@ -47,8 +47,10 @@ if (await RoughLocation.available()) {
 For exact positions, tracking or distances use [`geolocator`](https://pub.dev/packages/geolocator).
 
 ## Tested
-Android 14 on a TV emulator with a set position; unit tests on Android 7, 9, 11, 14 and 15. iOS builds.
-Windows and Linux only with stand-ins for the system, not yet on real machines.
+Every push runs all tests on Linux, Windows, macOS, a browser and Android 7 to 16 and an iPhone simulator, and fails when a line of
+Dart, Kotlin or Swift was not run. (Browser code cannot be measured; it has a test for each way through it.)
+Also by hand: a TV emulator with Android 14 and a set position. In the tests Core Location, GeoClue and the browser's
+answer are stand-ins; not yet on real Windows and Linux desktops.
 
 ## Example
 [`example/`](example) is a small app to run and copy from.

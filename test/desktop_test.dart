@@ -49,6 +49,25 @@ class _GeoClue extends DBusObject {
       DBusGetPropertyResponse(DBusDouble(name == 'Latitude' ? 40.9 : 29.2));
 }
 
+/// A GeoClue that takes every question and never finds anything.
+class _Silent extends DBusObject {
+  _Silent() : super(DBusObjectPath('/org/freedesktop/GeoClue2/Manager'));
+
+  @override
+  Future<DBusMethodResponse> handleMethodCall(DBusMethodCall c) async =>
+      c.name == 'GetClient'
+          ? DBusMethodSuccessResponse(<DBusValue>[path])
+          : DBusMethodSuccessResponse();
+
+  @override
+  Future<DBusMethodResponse> setProperty(
+    String interface,
+    String name,
+    DBusValue value,
+  ) async =>
+      DBusMethodSuccessResponse();
+}
+
 /// The uid is given because dbus cannot look it up on a Mac.
 DBusClient _connect(DBusAddress a) =>
     DBusClient(a, authClient: DBusAuthClient(uid: '0'));
@@ -110,4 +129,61 @@ void main() {
       LocationResult.unavailable,
     );
   });
+
+  test('Linux: a position that never comes ends the wait', () async {
+    final DBusServer server = DBusServer();
+    addTearDown(server.close);
+    final DBusAddress address = await server.listenAddress(
+      DBusAddress.unix(dir: Directory.systemTemp),
+    );
+    final DBusClient service = _connect(address);
+    addTearDown(service.close);
+    await service.registerObject(_Silent());
+    await service.requestName('org.freedesktop.GeoClue2');
+    final LocationAnswer a = await LinuxRoughLocation(
+      bus: () => _connect(address),
+      patience: const Duration(milliseconds: 200),
+    ).find();
+    expect(a.result, LocationResult.unavailable);
+  });
+
+  test('Linux: no GeoClue, or no bus at all, is no position', () async {
+    final DBusServer server = DBusServer();
+    addTearDown(server.close);
+    final DBusAddress address = await server.listenAddress(
+      DBusAddress.unix(dir: Directory.systemTemp),
+    );
+    for (final DBusAddress a in <DBusAddress>[
+      address,
+      DBusAddress.unix(path: '${Directory.systemTemp.path}/no-such-bus'),
+    ]) {
+      final LinuxRoughLocation l =
+          LinuxRoughLocation(bus: () => _connect(a), app: 'board');
+      expect(await l.available(), isFalse);
+      expect((await l.find()).result, LocationResult.unavailable);
+    }
+  });
+
+  test('Flutter registers it', () async {
+    final RoughLocationBackend before = RoughLocationBackend.instance;
+    addTearDown(() => RoughLocationBackend.instance = before);
+    LinuxRoughLocation.registerWith();
+    expect(RoughLocationBackend.instance, isA<LinuxRoughLocation>());
+    WindowsRoughLocation.registerWith();
+    expect(RoughLocationBackend.instance, isA<WindowsRoughLocation>());
+    expect(await RoughLocation.available(), isTrue);
+  });
+
+  test('the real PowerShell gives an answer', testOn: 'windows', () async {
+    String error = '';
+    final LocationAnswer a = await WindowsRoughLocation(
+      run: (String p, List<String> args) async {
+        final ProcessResult r = await Process.run(p, args);
+        error = '${r.stderr}';
+        return r;
+      },
+    ).find();
+    expect(error, isEmpty, reason: 'the script itself is right');
+    expect(a.latitude != null, a.result == LocationResult.found);
+  }, timeout: const Timeout(Duration(minutes: 2)));
 }

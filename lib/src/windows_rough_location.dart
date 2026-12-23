@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
+
 import 'answer.dart';
 import 'backend.dart';
 
@@ -41,7 +43,9 @@ else { [string]::Format([Globalization.CultureInfo]::InvariantCulture, '{0} {1}'
         '-NoProfile', '-NonInteractive', '-Command', _script, //
       ]);
       said = r.exitCode == 0 ? '${r.stdout}'.trim() : '';
-    } on ProcessException {
+      if (said.isEmpty) debugPrint('rough_location: ${r.exitCode} ${r.stderr}');
+    } on ProcessException catch (e) {
+      debugPrint('rough_location: $e');
       return noPosition(LocationResult.unavailable);
     }
     final List<double> at =
